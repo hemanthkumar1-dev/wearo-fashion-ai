@@ -1,73 +1,122 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  Search, ShoppingBag, Heart, Menu, ArrowRight,
-  Sparkles, UserRound, X, LoaderCircle, Download,
-  Upload, Check, ArrowLeft, RefreshCw
+  Search,
+  ShoppingBag,
+  Heart,
+  Menu,
+  ArrowRight,
+  Sparkles,
+  UserRound,
+  X,
+  LoaderCircle,
+  Download,
+  Upload,
+  Check,
+  ArrowLeft,
+  RefreshCw,
+  Plus,
+  Mic,
+  Home,
+  Camera,
+  Shirt,
+  Grid2X2,
 } from "lucide-react";
+
 import "./App.css";
 import { products, categoriesByGender } from "./products";
 
-const collections = [
-  { title: "Casual Wear", subtitle: "EFFORTLESS EVERYDAY STYLE", category: "All", gender: "Men", image: "https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=900" },
-  { title: "Formal Edit", subtitle: "DRESSED TO IMPRESS", category: "Shirts", gender: "Men", image: "https://images.unsplash.com/photo-1617137968427-85924c800a22?w=900" },
-  { title: "Streetwear", subtitle: "MAKE YOUR OWN RULES", category: "Hoodies", gender: "All", image: "https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=900" },
-  { title: "Summer Collection", subtitle: "LIGHT, FRESH & FREE", category: "Shirts", gender: "Women", image: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900" },
-  { title: "Denim Edit", subtitle: "A TIMELESS CLASSIC", category: "Pants", gender: "All", image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=900" },
-  { title: "Minimal Essentials", subtitle: "LESS BUT BETTER", category: "T-Shirts", gender: "All", image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900" },
-  { title: "Women's Edit", subtitle: "EXPRESS YOURSELF", category: "All", gender: "Women", image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900" },
-  { title: "New Season", subtitle: "DISCOVER WHAT'S NEW", category: "All", gender: "All", image: "https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=900" }
-];
+const API_URL = "https://wearo-fashion-ai.onrender.com/api/tryon";
 
-const shirtSizes = [
-  { size: "S", label: "Close Fit" },
-  { size: "M", label: "Regular Fit" },
-  { size: "L", label: "Slightly Relaxed" },
-  { size: "XL", label: "Relaxed Fit" }
-];
+const restrictedPattern =
+  /\b(bras?|bralette|pant(?:y|ies)|innerwear|underwear|lingerie|bikini|swimwear|swimsuit|intimate|nightwear|undergarments?|bathing suit|swim suit)\b/i;
+
+function isTryOnAllowed(product) {
+  if (!product) return false;
+  if (product.tryOnAllowed === false) return false;
+
+  const productText = [
+    product.name,
+    product.category,
+    product.clothingType,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return !restrictedPattern.test(productText);
+}
+
+function formatPrice(price) {
+  return `₹${Number(price || 0).toLocaleString("en-IN")}`;
+}
 
 function App() {
   const [page, setPage] = useState("home");
   const [category, setCategory] = useState("All");
   const [gender, setGender] = useState("All");
   const [search, setSearch] = useState("");
+
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
-  const [photo, setPhoto] = useState(null);
+
+  const [photo, setPhoto] = useState("");
   const [photoFile, setPhotoFile] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [tryOnResult, setTryOnResult] = useState(null);
+  const [tryOnResult, setTryOnResult] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [credits, setCredits] = useState(null);
+
+  const [credits, setCredits] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [galleryCategory, setGalleryCategory] = useState("Shirts");
+
+  const [galleryCategory, setGalleryCategory] = useState("All");
+  const [studioGender, setStudioGender] = useState("Men");
   const [selectedSize, setSelectedSize] = useState("M");
 
   const [personalPhoto, setPersonalPhoto] = useState(
-    () => localStorage.getItem("fashionai_personal_photo") || null
+    () => localStorage.getItem("fashionai_personal_photo") || ""
   );
+
   const [personalPhotoFile, setPersonalPhotoFile] = useState(null);
+
   const [personalizedLooks, setPersonalizedLooks] = useState(() => {
     try {
       return JSON.parse(
-        localStorage.getItem("fashionai_personalized_looks") || "{}"
+        localStorage.getItem("wearo_personalized_looks") || "{}"
       );
     } catch {
       return {};
     }
   });
+
   const [batchGenerating, setBatchGenerating] = useState(false);
   const [batchProgress, setBatchProgress] = useState(0);
   const [personalizingProductId, setPersonalizingProductId] = useState(null);
 
-  const categories = [
-    "All",
-    ...(categoriesByGender[gender] || categoriesByGender.Men),
-  ];
+  const shirtSizes = ["XS", "S", "M", "L", "XL", "XXL"];
+
+  const categories = useMemo(() => {
+    if (gender === "Men" || gender === "Women") {
+      return categoriesByGender[gender] || ["All"];
+    }
+
+    return ["All", ...new Set([
+      ...(categoriesByGender.Men || []).filter((item) => item !== "All"),
+      ...(categoriesByGender.Women || []).filter((item) => item !== "All"),
+    ])];
+  }, [gender]);
+
+  const studioCategories = categoriesByGender[studioGender] || ["All"];
+
+  useEffect(() => {
+    localStorage.setItem(
+      "wearo_personalized_looks",
+      JSON.stringify(personalizedLooks)
+    );
+  }, [personalizedLooks]);
 
   useEffect(() => {
     if (!personalPhoto) {
+      setPersonalPhotoFile(null);
       return;
     }
 
@@ -75,1245 +124,1378 @@ function App() {
       .then((response) => response.blob())
       .then((blob) => {
         setPersonalPhotoFile(
-          new File([blob], "my-fashion-photo.jpg", {
-            type: blob.type || "image/jpeg"
+          new File([blob], "wearo-user-photo.jpg", {
+            type: blob.type || "image/jpeg",
           })
         );
       })
       .catch(() => setPersonalPhotoFile(null));
-  }, [personalPhoto]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "fashionai_personalized_looks",
-        JSON.stringify(personalizedLooks)
-      );
-    } catch {
-      console.warn("Could not save previews in browser storage.");
-    }
-  }, [personalizedLooks]);
-
-
- const filteredProducts = products.filter((product) => {
-  const categoryMatch =
-    category === "All" || product.category === category;
-
-  const genderMatch =
-    gender === "All" || product.gender === gender;
-
-  const searchMatch = product.name
-    .toLowerCase()
-    .includes(search.toLowerCase());
-
-  return categoryMatch && genderMatch && searchMatch;
-});
+  }, []);
 
  
-const studioProducts = products.filter((product) => {
-  const categoryMatch =
-    galleryCategory === "All" ||
-    product.category === galleryCategory;
+const filteredProducts = useMemo(() => {
+  return products.filter((product) => {
+    const matchesGender =
+      gender === "All" || product.gender === gender;
 
-  return categoryMatch;
-});
+    const matchesCategory =
+      category === "All" || product.category === category;
 
-  const personalProducts = products.filter(
-    (product) => gender === "All" || product.gender === gender
+    const searchText = search.trim().toLowerCase();
+
+    const productText =
+      `${product.name} ${product.category} ${product.gender}`.toLowerCase();
+
+    const searchAliases = {
+      pants: ["trouser", "jean", "jogger", "pant"],
+      pant: ["trouser", "jean", "jogger", "pant"],
+      trousers: ["trouser", "pant"],
+      jeans: ["jean", "pant"],
+      shirt: ["shirt", "t-shirt", "polo", "formal", "casual"],
+      tshirt: ["t-shirt", "tshirt", "tee"],
+      top: ["top", "shirt", "t-shirt"],
+      dress: ["dress", "gown"],
+      footwear: ["shoes", "sneakers", "sandals"],
+    };
+
+    const aliases = searchAliases[searchText] || [searchText];
+
+    const matchesSearch =
+      !searchText ||
+      aliases.some((word) => productText.includes(word));
+
+    return matchesGender && matchesCategory && matchesSearch;
+  });
+}, [gender, category, search]);
+
+
+  const studioProducts = useMemo(() => {
+    return products.filter((product) => {
+      const matchesGender = product.gender === studioGender;
+      const matchesCategory =
+        galleryCategory === "All" ||
+        product.category === galleryCategory;
+
+      return (
+        matchesGender &&
+        matchesCategory &&
+        isTryOnAllowed(product)
+      );
+    });
+  }, [studioGender, galleryCategory]);
+
+  const personalProducts = useMemo(() => {
+    return products.filter(
+      (product) =>
+        product.gender === (gender === "Women" ? "Women" : "Men")
+    );
+  }, [gender]);
+
+  const eligiblePersonalProducts = personalProducts.filter(
+    isTryOnAllowed
   );
 
-  const toggleWishlist = (id) => {
-    setWishlist((old) =>
-      old.includes(id)
-        ? old.filter((item) => item !== id)
-        : [...old, id]
-    );
-  };
+  function toggleWishlist(product) {
+    setWishlist((current) => {
+      const exists = current.some((item) => item.id === product.id);
 
-  const addToBag = (product) => {
-    setCart((old) => [...old, product]);
-  };
+      if (exists) {
+        return current.filter((item) => item.id !== product.id);
+      }
 
-  const showProducts = (cat = "All", gen = "All") => {
-    setCategory(cat);
-    setGender(gen);
+      return [...current, product];
+    });
+  }
+
+  function addToBag(product) {
+    setCart((current) => {
+      const existing = current.find(
+        (item) => item.id === product.id
+      );
+
+      if (existing) {
+        return current.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+
+      return [...current, { ...product, quantity: 1 }];
+    });
+  }
+
+  function showProducts(selectedCategory = "All") {
+    setCategory(selectedCategory);
     setPage("home");
 
     setTimeout(() => {
-      document.getElementById("new")?.scrollIntoView({
-        behavior: "smooth"
-      });
+      document
+        .getElementById("new")
+        ?.scrollIntoView({ behavior: "smooth" });
     }, 100);
-  };
+  }
 
-  const openStudio = (product = null) => {
+  function openStudio(product = null) {
+    if (product && !isTryOnAllowed(product)) {
+      alert("This clothing category is not available for virtual try-on.");
+      return;
+    }
+
     setSelectedProduct(product);
-    setTryOnResult(null);
+    setStudioGender(
+      product?.gender || (gender === "Women" ? "Women" : "Men")
+    );
+    setGalleryCategory(product?.category || "All");
+    setTryOnResult("");
     setError("");
-    setGalleryCategory(product?.category || "Shirts");
-    setSelectedSize("M");
     setPage("studio");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }
 
-  const handlePhotoChange = (event) => {
+  function handlePhotoChange(event) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Please upload a JPG, PNG or WebP photo.");
+    if (!file.type.startsWith("image/")) {
+      setError("Please select a valid image.");
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setError("Please upload an image smaller than 10 MB.");
+      setError("Please select an image smaller than 10 MB.");
       return;
     }
 
     setPhotoFile(file);
     setPhoto(URL.createObjectURL(file));
-    setTryOnResult(null);
     setError("");
-    event.target.value = "";
-  };
-
-  const selectProduct = (product) => {
-    setSelectedProduct(product);
-    setTryOnResult(null);
-    setError("");
-  };
-
- 
-const generateTryOn = async () => {
-  if (!photoFile) {
-    setError("First upload your full-body photo.");
-    return;
   }
 
-  if (!selectedProduct) {
-    setError("Please select a clothing item.");
-    return;
-  }
-
-  if (
-    gender !== "All" &&
-    selectedProduct.gender !== gender
-  ) {
-    setError("This outfit does not match your selected collection. Please choose another outfit.");
-    setTryOnResult(null);
-    return;
-  }
-
-  if (!["Men", "Women"].includes(selectedProduct.gender)) {
-    setError("Invalid product gender. Please select another outfit.");
-    return;
-  }
-
-  setLoading(true);
-  setError("");
-  setTryOnResult(null);
-
-  try {
-    const formData = new FormData();
-
-    formData.append("person", photoFile);
-    formData.append(
-      "productImage",
-      selectedProduct.sizeImages?.[selectedSize] ||
-        selectedProduct.image
-    );
-    formData.append("clothingType", selectedProduct.clothingType);
-    formData.append("gender", selectedProduct.gender);
-    formData.append("productGender", selectedProduct.gender);
-    formData.append("productId", String(selectedProduct.id));
-
-    
-const response = await fetch(
-  "https://wearo-fashion-ai.onrender.com/api/tryon",
-  {
-    method: "POST",
-    body: formData,
-  }
-);
-
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.error || data.message || "Try-on failed. Please try again."
-      );
+  function selectProduct(product) {
+    if (!isTryOnAllowed(product)) {
+      setError("Virtual try-on is not available for this product.");
+      return;
     }
 
-    setTryOnResult(data.resultUrl);
-    setCredits(data.creditsRemaining ?? null);
-  } catch (err) {
-    setError(err.message || "Something went wrong.");
-  } finally {
-    setLoading(false);
-  }
-};
-
-
- 
-
-
-const handlePersonalPhotoChange = (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-
-  if (!["Men", "Women"].includes(gender)) {
-    setError("First select Men or Women.");
-    event.target.value = "";
-    return;
+    setSelectedProduct(product);
+    setTryOnResult("");
+    setError("");
   }
 
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    setError("Please upload JPG, PNG or WebP image.");
-    event.target.value = "";
-    return;
-  }
+  async function generateTryOn(product = selectedProduct, personFile = photoFile) {
+    if (!personFile) {
+      setError("Please upload your photo first.");
+      return;
+    }
 
-  if (file.size > 10 * 1024 * 1024) {
-    setError("Image size should be below 10 MB.");
-    event.target.value = "";
-    return;
-  }
+    if (!product) {
+      setError("Please select a clothing item.");
+      return;
+    }
 
-  const reader = new FileReader();
+    if (!isTryOnAllowed(product)) {
+      setError("This product is not eligible for virtual try-on.");
+      return;
+    }
 
-  reader.onload = () => {
-    const image = new Image();
+    if (product.gender !== studioGender) {
+      setError("Please select clothing from the selected gender collection.");
+      return;
+    }
 
-    image.onload = () => {
-      const canvas = document.createElement("canvas");
-      const maxSize = 1600;
+    setLoading(true);
+    setError("");
+    setTryOnResult("");
 
-      let width = image.width;
-      let height = image.height;
-
-      if (width > height && width > maxSize) {
-        height = Math.round((height * maxSize) / width);
-        width = maxSize;
-      } else if (height > maxSize) {
-        width = Math.round((width * maxSize) / height);
-        height = maxSize;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-
-      const context = canvas.getContext("2d");
-      context.drawImage(image, 0, 0, width, height);
-
-      const compressedPhoto = canvas.toDataURL("image/jpeg", 0.82);
-
-      try {
-        localStorage.setItem(
-          "fashionai_personal_photo",
-          compressedPhoto
-        );
-
-        setPersonalPhoto(compressedPhoto);
-        setPersonalPhotoFile(file);
-        setPersonalizedLooks({});
-        localStorage.removeItem("fashionai_personalized_looks");
-
-        setPage("personal-store");
-        setError("");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } catch {
-        setError("Storage full. Please upload a smaller photo.");
-      }
-    };
-
-    image.onerror = () => setError("Could not read this image.");
-    image.src = reader.result;
-  };
-
-  reader.onerror = () => setError("Could not read your photo.");
-  reader.readAsDataURL(file);
-  event.target.value = "";
-};
-
-const openPersonalWorld = () => {
-  setError("");
-  setPage("gender-selection");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-const changePersonalPhoto = () => {
-  setPage("personal-upload");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-const handlePersonalGenderSelect = (selectedGender) => {
-  if (!["Men", "Women"].includes(selectedGender)) return;
-
-  setGender(selectedGender);
-  setError("");
-
-  if (personalPhoto) {
-    setPage("personal-store");
-  } else {
-    setPage("personal-upload");
-  }
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
-};
-
-const generateAllPersonalizedLooks = async () => {
-  if (!["Men", "Women"].includes(gender)) {
-    setError("Please select MEN or WOMEN collection.");
-    return;
-  }
-
-  if (!personalPhotoFile) {
-    setError("Your photo is loading. Please wait and try again.");
-    return;
-  }
-
-  const genderProducts = products.filter(
-    (product) => product.gender === gender
-  );
-
-  const missingProducts = genderProducts.filter(
-    (product) => !personalizedLooks[product.id]
-  );
-
-  if (missingProducts.length === 0) {
-    setError("All looks in your selected collection are generated.");
-    return;
-  }
-
-  setBatchGenerating(true);
-  setBatchProgress(genderProducts.length - missingProducts.length);
-  setError("");
-
-  try {
-    for (const product of missingProducts) {
-      setPersonalizingProductId(product.id);
-
+    try {
       const formData = new FormData();
 
-      formData.append("person", personalPhotoFile);
+      formData.append("person", personFile);
       formData.append("productImage", product.image);
-      formData.append("clothingType", product.clothingType);
-      formData.append("gender", gender);
+      formData.append("clothingType", product.category || "Clothing");
+      formData.append("gender", studioGender);
       formData.append("productGender", product.gender);
       formData.append("productId", String(product.id));
+      formData.append("productName", product.name);
+      formData.append("productCategory", product.category || "");
 
-     
-const response = await fetch(
-  "https://wearo-fashion-ai.onrender.com/api/tryon",
-  {
-    method: "POST",
-    body: formData
-  }
-);
-
+      const response = await fetch(API_URL, {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await response.json();
 
-      if (!response.ok || !data.success) {
-        throw new Error(
-          `${product.name}: ${
-            data.error || data.message || "Generation failed"
-          }`
-        );
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Try-on failed.");
       }
 
-      setPersonalizedLooks((old) => {
-        const updated = {
-          ...old,
-          [product.id]: data.resultUrl
-        };
+      const resultImage =
+        data.result ||
+        data.image ||
+        data.image_url ||
+        data.output ||
+        data.result_url;
+
+      if (!resultImage) {
+        throw new Error("The server did not return a try-on image.");
+      }
+
+      setTryOnResult(resultImage);
+    } catch (err) {
+      setError(err.message || "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+    async function handlePersonalPhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select a valid image.");
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      alert("Please select an image smaller than 10 MB.");
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const image = new Image();
+
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        const maxSize = 1600;
+
+        let width = image.width;
+        let height = image.height;
+
+        if (width > height && width > maxSize) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else if (height > maxSize) {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const context = canvas.getContext("2d");
+        context.drawImage(image, 0, 0, width, height);
+
+        const compressedPhoto = canvas.toDataURL("image/jpeg", 0.85);
 
         try {
           localStorage.setItem(
-            "fashionai_personalized_looks",
-            JSON.stringify(updated)
+            "fashionai_personal_photo",
+            compressedPhoto
           );
+
+          setPersonalPhoto(compressedPhoto);
+          setPersonalPhotoFile(file);
+          setPhoto(compressedPhoto);
+          setPhotoFile(file);
+          setPersonalizedLooks({});
+          setPage("personal-store");
         } catch {
-          console.warn("Could not save generated looks locally.");
+          alert("Photo storage is full. Please use a smaller photo.");
+        }
+      };
+
+      image.src = reader.result;
+    };
+
+    reader.readAsDataURL(file);
+  }
+
+  function openPersonalWorld() {
+    if (!personalPhoto) {
+      setPage("personal-upload");
+      return;
+    }
+
+    setPage("personal-store");
+  }
+
+  function changePersonalPhoto() {
+    setPage("personal-upload");
+  }
+
+  function handlePersonalGenderSelect(selectedGender) {
+    setGender(selectedGender);
+    setStudioGender(selectedGender);
+    setCategory("All");
+    setGalleryCategory("All");
+    setPage("personal-upload");
+  }
+
+  async function generateAllPersonalizedLooks() {
+    if (!personalPhotoFile) {
+      alert("Please upload your photo first.");
+      setPage("personal-upload");
+      return;
+    }
+
+    if (eligiblePersonalProducts.length === 0) {
+      alert("No eligible products are available.");
+      return;
+    }
+
+    setBatchGenerating(true);
+    setBatchProgress(0);
+
+    const updatedLooks = { ...personalizedLooks };
+    let completed = 0;
+
+    for (const product of eligiblePersonalProducts) {
+      if (updatedLooks[product.id]) {
+        completed++;
+        setBatchProgress(
+          Math.round((completed / eligiblePersonalProducts.length) * 100)
+        );
+        continue;
+      }
+
+      setPersonalizingProductId(product.id);
+
+      try {
+        const formData = new FormData();
+
+        formData.append("person", personalPhotoFile);
+        formData.append("productImage", product.image);
+        formData.append("clothingType", product.category || "Clothing");
+        formData.append("gender", product.gender);
+        formData.append("productGender", product.gender);
+        formData.append("productId", String(product.id));
+        formData.append("productName", product.name);
+        formData.append("productCategory", product.category || "");
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Generation failed.");
         }
 
-        return updated;
-      });
+        const resultImage =
+          data.result ||
+          data.image ||
+          data.image_url ||
+          data.output ||
+          data.result_url;
 
-      setCredits(data.creditsRemaining ?? null);
-      setBatchProgress((old) => old + 1);
+        if (resultImage) {
+          updatedLooks[product.id] = resultImage;
+          setPersonalizedLooks({ ...updatedLooks });
+        }
+      } catch (err) {
+        console.error("Personalized look error:", err);
+      }
+
+      completed++;
+      setBatchProgress(
+        Math.round((completed / eligiblePersonalProducts.length) * 100)
+      );
     }
-  } catch (err) {
-    setError(
-      `${err.message}. Completed looks are saved. Press again to continue.`
-    );
-  } finally {
-    setBatchGenerating(false);
+
+    setPersonalizedLooks(updatedLooks);
     setPersonalizingProductId(null);
+    setBatchGenerating(false);
   }
-};
 
+  function downloadPersonalLook(imageUrl, productName) {
+    if (!imageUrl) return;
 
-  const downloadPersonalLook = async (imageUrl, productName) => {
-    try {
-      const response = await fetch(imageUrl);
-      if (!response.ok) throw new Error("Download failed");
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = `${productName || "wearo-look"}.jpg`;
+    link.target = "_blank";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
 
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
+  function startVoiceSearch() {
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${productName.replace(/\s+/g, "-")}-my-look.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-
-      URL.revokeObjectURL(url);
-    } catch {
-      window.open(imageUrl, "_blank");
+    if (!SpeechRecognition) {
+      alert("Voice search is not supported in this browser.");
+      return;
     }
-  };
 
-  const ProductCard = ({ product }) => (
-    <div className="product-card" key={product.id}>
-      <div className="product-image">
-        <img src={product.image} alt={product.name} />
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
 
-        <button
-          className="wishlist-btn"
-          onClick={() => toggleWishlist(product.id)}
-          aria-label="Add to wishlist"
-        >
-          <Heart
-            size={18}
-            fill={wishlist.includes(product.id) ? "#111" : "none"}
-          />
-        </button>
+    recognition.onresult = (event) => {
+      const spokenText = event.results[0][0].transcript;
+      setSearch(spokenText);
+      setPage("home");
 
-        <button
-          className="quick-try-btn"
-          onClick={() => openStudio(product)}
-        >
-          <Sparkles size={14} /> TRY ON
-        </button>
-      </div>
+      setTimeout(() => {
+        document
+          .getElementById("new")
+          ?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
+    };
 
-      <div className="product-info">
-        <div>
+    recognition.onerror = () => {
+      alert("Voice search could not hear you. Please try again.");
+    };
+
+    recognition.start();
+  }
+
+  function handleSearchSubmit(event) {
+    event?.preventDefault();
+    setPage("home");
+
+    setTimeout(() => {
+      document
+        .getElementById("new")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
+  }
+
+  function goHome() {
+    setPage("home");
+    setMenuOpen(false);
+  }
+
+  function goToAccount() {
+    alert("Account section will be added soon.");
+  }
+
+  function removeFromCart(productId) {
+    setCart((current) =>
+      current.filter((item) => item.id !== productId)
+    );
+  }
+
+  function updateCartQuantity(productId, amount) {
+    setCart((current) =>
+      current
+        .map((item) =>
+          item.id === productId
+            ? {
+                ...item,
+                quantity: Math.max(1, item.quantity + amount),
+              }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  }
+
+  const cartCount = cart.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const cartTotal = cart.reduce(
+    (total, item) =>
+      total + Number(item.price || 0) * item.quantity,
+    0
+  );
+
+  function ProductCard({ product }) {
+    const isWishlisted = wishlist.some(
+      (item) => item.id === product.id
+    );
+
+    const allowed = isTryOnAllowed(product);
+
+    return (
+      <article className="product-card" key={product.id}>
+        <div className="product-image">
+          <img src={product.image} alt={product.name} loading="lazy" />
+
+          <button
+            className={`wishlist-btn ${isWishlisted ? "active" : ""}`}
+            onClick={() => toggleWishlist(product)}
+            aria-label="Add to wishlist"
+          >
+            <Heart
+              size={19}
+              fill={isWishlisted ? "currentColor" : "none"}
+            />
+          </button>
+
+          {allowed && (
+            <button
+              className="quick-try-btn"
+              onClick={() => openStudio(product)}
+            >
+              <Sparkles size={14} />
+              Try On
+            </button>
+          )}
+        </div>
+
+        <div className="product-info">
+          <p className="product-category">{product.category}</p>
           <h3>{product.name}</h3>
-          <p>₹{product.price.toLocaleString("en-IN")}</p>
-        </div>
 
+          <div className="product-bottom">
+            <strong>{formatPrice(product.price)}</strong>
+
+            <button
+              className="add-btn"
+              onClick={() => addToBag(product)}
+              aria-label="Add to bag"
+            >
+              <Plus size={18} />
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
+  function Header() {
+    return (
+      <header className="main-header">
         <button
-          className="add-btn"
-          onClick={() => addToBag(product)}
+          className="mobile-menu-button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          aria-label="Open menu"
         >
-          ADD +
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
-      </div>
-    </div>
-  );
 
-  const Header = () => (
-    <header className="main-header">
-      <button
-        className="menu-button"
-        onClick={() => setMenuOpen(!menuOpen)}
-        aria-label="Open menu"
-      >
-        {menuOpen ? <X size={21} /> : <Menu size={21} />}
-      </button>
+        <button className="brand-logo" onClick={goHome}>
+          WEARO<span>.</span>
+        </button>
 
-      <button
-        className="brand-logo"
-        onClick={() => setPage("home")}
-      >
-        WEAR<span>O</span>
-      </button>
-
-      <nav className="desktop-nav">
-        <button onClick={() => showProducts("All", "Men")}>MEN</button>
-        <button onClick={() => showProducts("All", "Women")}>WOMEN</button>
-        <button onClick={() => showProducts("All", "All")}>COLLECTIONS</button>
-        <button onClick={() => openStudio()}>VIRTUAL TRY-ON</button>
-      </nav>
-
-      <div className="header-actions">
-        <div className="search-box">
-          <Search size={17} />
-          <input
-            placeholder="Search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-              setPage("home");
+        <nav className={`desktop-nav ${menuOpen ? "show" : ""}`}>
+          <button
+            className={gender === "Men" ? "selected" : ""}
+            onClick={() => {
+              setGender("Men");
+              setCategory("All");
+              goHome();
             }}
-          />
+          >
+            Men
+          </button>
+
+          <button
+            className={gender === "Women" ? "selected" : ""}
+            onClick={() => {
+              setGender("Women");
+              setCategory("All");
+              goHome();
+            }}
+          >
+            Women
+          </button>
+
+          <button onClick={() => showProducts("All")}>
+            Collections
+          </button>
+
+          <button onClick={() => openStudio()}>
+            Virtual Try-On
+          </button>
+        </nav>
+
+        <div className="header-actions">
+          <button
+            onClick={() => setPage("wishlist")}
+            aria-label="Wishlist"
+          >
+            <Heart size={20} />
+          </button>
+
+          <button
+            onClick={() => setPage("cart")}
+            className="header-cart-button"
+            aria-label="Shopping bag"
+          >
+            <ShoppingBag size={20} />
+            {cartCount > 0 && <span>{cartCount}</span>}
+          </button>
+
+          <button
+            onClick={goToAccount}
+            aria-label="Account"
+          >
+            <UserRound size={20} />
+          </button>
         </div>
+      </header>
+    );
+  }
+    function HomePage() {
+    return (
+      <main className="home-page">
+        <section className="home-search-section">
+          <p className="home-eyebrow">YOUR STYLE. YOUR WAY.</p>
 
-        <button onClick={() => setPage("home")} aria-label="Wishlist">
-          <Heart size={20} />
-          {wishlist.length > 0 && <small>{wishlist.length}</small>}
-        </button>
+          <h1>
+            Discover your
+            <br />
+            <span>own style.</span>
+          </h1>
 
-        <button onClick={() => setPage("cart")} aria-label="Shopping bag">
-          <ShoppingBag size={20} />
-          <small>{cart.length}</small>
-        </button>
-      </div>
+          <p className="home-description">
+            Find clothes that feel like you. Explore, discover and try on
+            your favourite looks.
+          </p>
 
-      {menuOpen && (
-        <div className="mobile-menu">
-          <button onClick={() => showProducts("All", "Men")}>MEN</button>
-          <button onClick={() => showProducts("All", "Women")}>WOMEN</button>
-          <button onClick={() => openStudio()}>VIRTUAL TRY-ON</button>
-          <button onClick={openPersonalWorld}>MY FASHION WORLD</button>
-        </div>
-      )}
-    </header>
-  );
+          <form className="main-search-bar" onSubmit={handleSearchSubmit}>
+            <button
+              type="button"
+              className="search-plus-button"
+              onClick={() => showProducts("All")}
+              aria-label="Explore products"
+            >
+              <Plus size={21} />
+            </button>
 
-  const Footer = () => (
-    <footer className="main-footer">
-      <div className="footer-brand">
-        WEAR<span>O</span>
-        <p>Style is personal. Make it yours.</p>
-      </div>
+            <input
+              type="text"
+              placeholder="Find your style..."
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
 
-      <div className="footer-links">
-        <button onClick={() => setPage("home")}>HOME</button>
-        <button onClick={() => openStudio()}>VIRTUAL TRY-ON</button>
-        <button onClick={openPersonalWorld}>MY FASHION WORLD</button>
-      </div>
+            <button
+              type="button"
+              className="voice-search-button"
+              onClick={startVoiceSearch}
+              aria-label="Voice search"
+            >
+              <Mic size={20} />
+            </button>
 
-      <p className="footer-copy">
-        © 2026 WEARO. ALL RIGHTS RESERVED.
-      </p>
-    </footer>
-  );
+            <button
+              type="submit"
+              className="search-submit-button"
+              aria-label="Search"
+            >
+              <Search size={19} />
+            </button>
+          </form>
 
-  return (
-    <div className="app">
-      {Header()}
+          <div className="home-shortcuts">
+            <button
+              onClick={() => {
+                setGender("Men");
+                setCategory("All");
+                setSearch("");
+              }}
+            >
+              Men <ArrowRight size={15} />
+            </button>
 
-      {page === "home" && (
-        <>
-          <section className="hero-section">
-            <div className="hero-content">
-              <span className="eyebrow">THE NEW SEASON / 2026</span>
-              <h1>DRESS LIKE<br /><em>YOU MEAN IT.</em></h1>
-              <p>
-                Discover pieces that speak your style.
-                Fashion made personal.
-              </p>
-              <button
-                className="dark-button"
-                onClick={() => showProducts("All", "All")}
-              >
-                EXPLORE COLLECTION <ArrowRight size={16} />
-              </button>
+            <button
+              onClick={() => {
+                setGender("Women");
+                setCategory("All");
+                setSearch("");
+              }}
+            >
+              Women <ArrowRight size={15} />
+            </button>
+
+            <button onClick={() => showProducts("All")}>
+              Collections <ArrowRight size={15} />
+            </button>
+          </div>
+        </section>
+
+        <section className="home-tryon-strip">
+          <div>
+            <span className="tryon-small-label">WEARO VIRTUAL STUDIO</span>
+            <h2>See it on you.</h2>
+            <p>Try your favourite outfits before you decide.</p>
+          </div>
+
+          <button
+            className="tryon-strip-button"
+            onClick={() => openStudio()}
+          >
+            Try it now <ArrowRight size={17} />
+          </button>
+        </section>
+
+        <section className="products-section" id="new">
+          <div className="section-heading">
+            <div>
+              <p className="section-kicker">THE WEARO EDIT</p>
+              <h2>Explore pieces</h2>
             </div>
 
-            <div className="hero-image">
-              <img
-                src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=1400"
-                alt="Fashion collection"
-              />
-              <span className="hero-image-caption">
-                NEW SEASON / NEW ATTITUDE
-              </span>
-            </div>
-          </section>
+            <span className="product-count">
+              {filteredProducts.length} items
+            </span>
+          </div>
 
-          <section className="category-strip">
-            {categories.map((item) => (
+          <div className="gender-filter">
+            {["All", "Men", "Women"].map((item) => (
               <button
                 key={item}
-                className={category === item ? "active" : ""}
-                onClick={() => showProducts(item, "All")}
+                className={gender === item ? "active" : ""}
+                onClick={() => {
+                  setGender(item);
+                  setCategory("All");
+                }}
               >
                 {item}
               </button>
             ))}
-          </section>
+          </div>
 
-          <section className="collections-section">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">CURATED FOR YOU</span>
-                <h2>Explore Collections</h2>
-              </div>
-              <button onClick={() => showProducts("All", "All")}>
-                VIEW ALL <ArrowRight size={15} />
+          <div className="category-strip">
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={category === item ? "active" : ""}
+                onClick={() => setCategory(item)}
+              >
+                {item}
               </button>
-            </div>
+            ))}
+          </div>
 
-            <div className="collection-grid">
-              {collections.map((item, index) => (
-                <button
-                  className="collection-card"
-                  key={item.title}
-                  onClick={() => showProducts(item.category, item.gender)}
-                >
-                  <img src={item.image} alt={item.title} />
-                  <div className="collection-overlay">
-                    <span>0{index + 1} / {item.subtitle}</span>
-                    <h3>{item.title}</h3>
-                    <span className="collection-explore">
-                      EXPLORE <ArrowRight size={14} />
-                    </span>
-                  </div>
-                </button>
+          {filteredProducts.length > 0 ? (
+            <div className="product-grid">
+              {filteredProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                />
               ))}
             </div>
-          </section>
-
-          <section className="editorial-strip">
-            <div>
-              <span className="eyebrow">THE WEARO EDIT</span>
-              <h2>
-                Style is not what you wear.
-                <br />
-                <em>It's how you wear it.</em>
-              </h2>
-            </div>
-            <p>
-              Thoughtfully selected fashion for every version of you.
-              Discover your next favourite look.
-            </p>
-          </section>
-
-          <section className="products-section" id="new">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">THE LATEST DROP</span>
-                <h2>New Arrivals</h2>
-              </div>
-              <button onClick={() => showProducts("All", "All")}>
-                SHOP ALL <ArrowRight size={15} />
-              </button>
-            </div>
-
-            <div className="product-grid">
-              {filteredProducts.map((product) =>
-                ProductCard({ product })
-              )}
-            </div>
-
-            {filteredProducts.length === 0 && (
-              <p className="empty-message">No products found.</p>
-            )}
-          </section>
-
-          <section className="best-sellers-section">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">CUSTOMER FAVOURITES</span>
-                <h2>Best Sellers</h2>
-              </div>
-            </div>
-
-            <div className="product-grid">
-              {products.slice(4, 8).map((product) =>
-                ProductCard({ product })
-              )}
-            </div>
-          </section>
-
-          <section className="trending-section">
-            <div className="trending-image">
-              <img
-                src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1200"
-                alt="Trending fashion"
-              />
-            </div>
-
-            <div className="trending-content">
-              <span className="eyebrow">TRENDING NOW</span>
-              <h2>Find your<br /><em>own rhythm.</em></h2>
-              <p>
-                The right outfit doesn't just change your look.
-                It changes how you feel.
-              </p>
-              <button
-                className="dark-button"
-                onClick={() => showProducts("All", "All")}
-              >
-                DISCOVER MORE <ArrowRight size={16} />
-              </button>
-            </div>
-          </section>
-
-          <section className="ai-banner">
-            <span className="eyebrow">THE FUTURE OF FASHION</span>
-            <h2>YOUR STYLE,<br /><em>YOUR WAY.</em></h2>
-            <p>See it on you. Before you buy.</p>
-            <button
-              className="light-button"
-              onClick={() => openStudio()}
-            >
-              TRY VIRTUAL FITTING <Sparkles size={15} />
-            </button>
-          </section>
-
-          <section className="personal-world-banner">
-            <div className="personal-world-content">
-              <span className="eyebrow">YOUR FASHION. YOUR FACE.</span>
-              <h2>Become<br /><em>the model.</em></h2>
-              <p>
-                Your photo. Your style. Your personal fashion store.
-                Explore clothes with your own look.
-              </p>
-              <button
-                className="dark-button"
-                onClick={openPersonalWorld}
-              >
-                ENTER MY FASHION WORLD <ArrowRight size={16} />
-              </button>
-            </div>
-
-            <div className="personal-world-visual">
-              {personalPhoto ? (
-                <img src={personalPhoto} alt="Your personal model" />
-              ) : (
-                <>
-                  <UserRound size={65} strokeWidth={1} />
-                  <span>YOUR PHOTO. YOUR STYLE.</span>
-                </>
-              )}
-            </div>
-          </section>
-        </>
-      )}
-
-      {page === "gender-selection" && (
-        <main className="personal-page">
-          <button
-            className="back-button"
-            onClick={() => setPage("home")}
-          >
-            <ArrowLeft size={17} /> BACK TO STORE
-          </button>
-
-          <div className="personal-upload-card">
-            <span className="eyebrow">WELCOME TO WEARO</span>
-
-            <h1>
-              Choose your<br />
-              <em>collection.</em>
-            </h1>
-
-            <p>
-              Select your collection to create a fashion world
-              personalized just for you.
-            </p>
-
-            <div className="gender-choice-buttons">
-              <button
-                className="dark-button"
-                onClick={() => handlePersonalGenderSelect("Men")}
-              >
-                MEN
-              </button>
-
+          ) : (
+            <div className="empty-message">
+              <Search size={28} />
+              <h3>No products found</h3>
+              <p>Try another search or choose a different category.</p>
               <button
                 className="light-button"
-                onClick={() => handlePersonalGenderSelect("Women")}
+                onClick={() => {
+                  setSearch("");
+                  setCategory("All");
+                  setGender("All");
+                }}
               >
-                WOMEN
+                Clear filters
               </button>
             </div>
-          </div>
-        </main>
-      )}
+          )}
+        </section>
+      </main>
+    );
+  }
 
+  function PersonalUploadPage() {
+    return (
+      <main className="personal-page">
+        <button className="back-button" onClick={goHome}>
+          <ArrowLeft size={18} /> Back to home
+        </button>
 
-      {page === "personal-upload" && (
-        <main className="personal-page">
-          <button
-            className="back-button"
-            onClick={() => setPage("home")}
-          >
-            <ArrowLeft size={17} /> BACK TO STORE
-          </button>
+        <div className="personal-upload-card">
+          <span className="section-kicker">MY FASHION WORLD</span>
+          <h1>Let's make it yours.</h1>
 
-          <div className="personal-upload-card">
-            <span className="eyebrow">YOUR PERSONAL FASHION WORLD</span>
-            <h1>First, meet<br /><em>your model.</em></h1>
+          <p>
+            Upload your photo and explore outfits with your own look.
+          </p>
 
-            <p>
-              Upload a clear full-body photo. We'll use your photo
-              to create personalized clothing previews.
-            </p>
-
-            <label className="personal-upload-box">
-              <Upload size={35} strokeWidth={1.2} />
-              <strong>UPLOAD YOUR FULL-BODY PHOTO</strong>
-              <span>JPG, PNG or WebP · Maximum 10 MB</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handlePersonalPhotoChange}
-              />
-            </label>
-
-            {personalPhoto && (
-              <div className="existing-photo">
-                <img src={personalPhoto} alt="Previously uploaded" />
-                <span>Your previous photo is saved.</span>
+          <div className="personal-photo-preview">
+            {personalPhoto ? (
+              <img src={personalPhoto} alt="Your profile" />
+            ) : (
+              <div className="upload-placeholder">
+                <Upload size={30} />
+                <span>Your photo will appear here</span>
               </div>
             )}
-
-            {error && <p className="studio-error">{error}</p>}
-
-            <p className="upload-note">
-              Use a clear, well-lit photo where your outfit and body
-              are visible.
-            </p>
           </div>
-        </main>
-      )}
-    {page === "personal-store" && (
-  <main className="personal-page">
-    <button
-      className="back-button"
-      onClick={() => setPage("home")}
-    >
-      <ArrowLeft size={17} /> BACK TO MAIN STORE
-    </button>
 
-    <div className="personal-store-heading">
-      <div>
-        <span className="eyebrow">
-          YOUR PERSONAL {gender.toUpperCase()} COLLECTION
-        </span>
-        <h1>Your world.<br /><em>Your style.</em></h1>
-        <p>
-          Every outfit, personalized with your photo.
-          Your own fashion collection.
-        </p>
-      </div>
+          <label className="dark-button upload-label">
+            <Upload size={17} />
+            Upload your photo
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handlePersonalPhotoChange}
+              hidden
+            />
+          </label>
 
-      <div className="personal-profile-photo">
-        {personalPhoto && (
-          <img src={personalPhoto} alt="Your profile" />
-        )}
-        <button onClick={changePersonalPhoto}>
-          CHANGE PHOTO
+          <div className="privacy-note">
+            <Check size={15} />
+            Your photo is used for your virtual styling experience.
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  function PersonalStorePage() {
+    const selectedGender = gender === "Women" ? "Women" : "Men";
+
+    return (
+      <main className="personal-page personal-store-page">
+        <button className="back-button" onClick={goHome}>
+          <ArrowLeft size={18} /> Back to home
         </button>
-      </div>
-    </div>
 
-    {error && (
-      <div className="personal-error">
-        {error}
-        <button onClick={() => setError("")}>×</button>
-      </div>
-    )}
+        <section className="personal-store-heading">
+          <div className="personal-profile-photo">
+            {personalPhoto && (
+              <img src={personalPhoto} alt="Your profile" />
+            )}
+          </div>
 
-    <div className="personal-store-toolbar">
-      <span>
-        {personalProducts.filter(
-          (product) => personalizedLooks[product.id]
-        ).length} / {personalProducts.length} PERSONALIZED LOOKS
-      </span>
+          <div>
+            <span className="section-kicker">YOUR PERSONAL STYLE SPACE</span>
+            <h1>My Fashion World</h1>
+            <p>Explore outfits with your own photo.</p>
+          </div>
 
-      {credits !== null && (
-        <span>{credits} CREDITS LEFT</span>
-      )}
-    </div>
-
-    <div className="personal-batch-action">
-      <button
-        className="dark-button"
-        onClick={generateAllPersonalizedLooks}
-        disabled={batchGenerating || personalProducts.length === 0}
-      >
-        {batchGenerating ? (
-          <>
-            <LoaderCircle size={17} className="spin" />
-            CREATING YOUR STORE...
-          </>
-        ) : (
-          <>
-            <Sparkles size={17} />
-            CREATE MY PERSONAL STORE
-          </>
-        )}
-      </button>
-
-      {batchGenerating && (
-        <p>
-          Creating your looks: {batchProgress} / {personalProducts.length}
-        </p>
-      )}
-    </div>
-
-    <div className="personal-product-grid">
-      {personalProducts.map((product) => {
-        const generatedImage = personalizedLooks[product.id];
-        const isGenerating =
-          personalizingProductId === product.id;
-
-        return (
-          <article
-            className="personal-product-card"
-            key={product.id}
-          >
-            <div className="personal-product-image">
-              {generatedImage ? (
-                <>
-                  <img
-                    src={generatedImage}
-                    alt={product.name}
-                  />
-
-                  <span className="personalized-tag">
-                    YOUR LOOK
-                  </span>
-
-                  <button
-                    className="personal-save-btn"
-                    onClick={() =>
-                      downloadPersonalLook(
-                        generatedImage,
-                        product.name
-                      )
-                    }
-                  >
-                    <Download size={14} /> SAVE MY LOOK
-                  </button>
-                </>
-              ) : (
-                <div className="personal-image-placeholder">
-                  {isGenerating ? (
-                    <LoaderCircle size={35} className="spin" />
-                  ) : (
-                    <UserRound size={35} />
-                  )}
-
-                  <span>
-                    {isGenerating
-                      ? "CREATING YOUR LOOK..."
-                      : "YOUR PERSONAL LOOK"}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div className="personal-product-info">
-              <h3>{product.name}</h3>
-              <p>₹{product.price.toLocaleString("en-IN")}</p>
-
-              <button
-                className="personal-add-bag"
-                onClick={() => addToBag(product)}
-              >
-                ADD TO BAG
-              </button>
-            </div>
-          </article>
-        );
-      })}
-    </div>
-
-    {personalProducts.length === 0 && (
-      <p className="personal-error">
-        No products available in this collection yet.
-      </p>
-    )}
-  </main>
-)}
-
-{page === "studio" && (
-  <main className="studio-page">
-    <button
-      className="back-button"
-      onClick={() => setPage("home")}
-    >
-      <ArrowLeft size={17} /> BACK TO STORE
-    </button>
-
-    <div className="studio-heading">
-      <span className="eyebrow">WEARO AI STUDIO</span>
-      <h1>Your style.<br /><em>Your reflection.</em></h1>
-      <p>Upload your photo and explore your next look.</p>
-    </div>
-
-    <div className="studio-layout">
-      <section className="studio-upload-panel">
-        <h3>01 / YOUR PHOTO</h3>
-
-        <label className="studio-photo-box">
-          {photo ? (
-            <img src={photo} alt="Your uploaded photo" />
-          ) : (
-            <>
-              <Upload size={35} />
-              <strong>UPLOAD YOUR PHOTO</strong>
-              <span>JPG, PNG or WebP</span>
-            </>
-          )}
-
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handlePhotoChange}
-          />
-        </label>
-
-        {photo && (
           <button
             className="text-button"
-            onClick={() => {
-              setPhoto(null);
-              setPhotoFile(null);
-              setTryOnResult(null);
-            }}
+            onClick={changePersonalPhoto}
           >
-            REMOVE PHOTO
+            Change photo
           </button>
+        </section>
+
+        <div className="personal-store-toolbar">
+          <div className="gender-filter">
+            {["Men", "Women"].map((item) => (
+              <button
+                key={item}
+                className={selectedGender === item ? "active" : ""}
+                onClick={() => handlePersonalGenderSelect(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          <button
+            className="dark-button"
+            onClick={generateAllPersonalizedLooks}
+            disabled={batchGenerating}
+          >
+            {batchGenerating ? (
+              <>
+                <LoaderCircle className="spin" size={17} />
+                Creating {batchProgress}%
+              </>
+            ) : (
+              <>
+                <Sparkles size={17} />
+                Create my looks
+              </>
+            )}
+          </button>
+        </div>
+
+        {batchGenerating && (
+          <div className="batch-progress">
+            <div style={{ width: `${batchProgress}%` }} />
+          </div>
         )}
 
-        <h3>02 / SELECT YOUR OUTFIT</h3>
+        <div className="personal-product-grid">
+          {personalProducts.map((product) => {
+            const look = personalizedLooks[product.id];
+            const isGenerating =
+              personalizingProductId === product.id;
 
-        <div className="studio-categories">
-          {categories.map((item) => (
+            return (
+              <article
+                className="personal-product-card"
+                key={product.id}
+              >
+                <div className="personal-product-image">
+                  {look ? (
+                    <img src={look} alt={`${product.name} on you`} />
+                  ) : (
+                    <img src={product.image} alt={product.name} />
+                  )}
+
+                  {look && (
+                    <span className="personalized-tag">
+                      <Check size={13} /> Your look
+                    </span>
+                  )}
+
+                  {isGenerating && (
+                    <div className="generating-overlay">
+                      <LoaderCircle className="spin" size={25} />
+                      <span>Creating your look...</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="personal-product-info">
+                  <p>{product.category}</p>
+                  <h3>{product.name}</h3>
+                  <strong>{formatPrice(product.price)}</strong>
+
+                  <div className="personal-product-actions">
+                    {isTryOnAllowed(product) && (
+                      <button
+                        className="dark-button"
+                        onClick={() => {
+                          setStudioGender(selectedGender);
+                          setSelectedProduct(product);
+                          setPhoto(personalPhoto);
+                          setPhotoFile(personalPhotoFile);
+                          generateTryOn(product, personalPhotoFile);
+                          setPage("studio");
+                        }}
+                      >
+                        <Sparkles size={15} /> Try On
+                      </button>
+                    )}
+
+                    {look && (
+                      <button
+                        className="light-button"
+                        onClick={() =>
+                          downloadPersonalLook(look, product.name)
+                        }
+                      >
+                        <Download size={15} />
+                      </button>
+                    )}
+
+                    <button
+                      className="light-button"
+                      onClick={() => addToBag(product)}
+                    >
+                      <ShoppingBag size={15} />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </main>
+    );
+  }
+    function StudioPage() {
+    return (
+      <main className="studio-page">
+        <button className="back-button" onClick={goHome}>
+          <ArrowLeft size={18} /> Back to shopping
+        </button>
+
+        <div className="studio-heading">
+          <span className="section-kicker">WEARO AI STUDIO</span>
+          <h1>Virtual Try-On</h1>
+          <p>Upload your photo and see how an outfit looks on you.</p>
+        </div>
+
+        <div className="studio-gender-filter">
+          {["Men", "Women"].map((item) => (
             <button
               key={item}
-              className={galleryCategory === item ? "active" : ""}
-              onClick={() => setGalleryCategory(item)}
+              className={studioGender === item ? "active" : ""}
+              onClick={() => {
+                setStudioGender(item);
+                setGalleryCategory("All");
+                setSelectedProduct(null);
+                setTryOnResult("");
+                setError("");
+              }}
             >
               {item}
             </button>
           ))}
         </div>
 
-        <div className="studio-product-list">
-          {studioProducts.map((product) => (
+        <div className="studio-layout">
+          <section className="studio-upload-panel">
+            <h2>Your photo</h2>
+            <p>Use a clear, front-facing photo for better results.</p>
+
+            <div className="studio-photo-box">
+              {photo ? (
+                <img src={photo} alt="Uploaded person" />
+              ) : (
+                <div className="upload-placeholder">
+                  <UserRound size={35} />
+                  <span>Upload your photo</span>
+                </div>
+              )}
+            </div>
+
+            <label className="dark-button upload-label">
+              <Upload size={17} />
+              Choose photo
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                hidden
+              />
+            </label>
+
+            {photo && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  setPhoto("");
+                  setPhotoFile(null);
+                }}
+              >
+                Remove photo
+              </button>
+            )}
+
+            <div className="size-selector">
+              <span>Select size</span>
+              <div>
+                {shirtSizes.map((size) => (
+                  <button
+                    key={size}
+                    className={selectedSize === size ? "active" : ""}
+                    onClick={() => setSelectedSize(size)}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
-              key={product.id}
-              className={
-                selectedProduct?.id === product.id
-                  ? "studio-product selected"
-                  : "studio-product"
-              }
-              onClick={() => selectProduct(product)}
+              className="dark-button studio-generate"
+              onClick={() => generateTryOn()}
+              disabled={loading || !photoFile || !selectedProduct}
             >
-              <img src={product.image} alt={product.name} />
-
-              <span>
-                <strong>{product.name}</strong>
-                <small>
-                  ₹{product.price.toLocaleString("en-IN")}
-                </small>
-              </span>
-
-              {selectedProduct?.id === product.id && (
-                <Check size={17} />
+              {loading ? (
+                <>
+                  <LoaderCircle className="spin" size={18} />
+                  Creating your look...
+                </>
+              ) : (
+                <>
+                  <Sparkles size={18} />
+                  Generate Try-On
+                </>
               )}
             </button>
-          ))}
-        </div>
 
-        {selectedProduct?.sizeImages && (
-          <div className="size-selector">
-            <h3>SELECT SIZE</h3>
+            {error && <p className="studio-error">{error}</p>}
 
-            <div>
-              {shirtSizes.map((item) => (
+            <p className="credits-note">
+              Your photo is sent to the try-on service to generate the result.
+            </p>
+          </section>
+
+          <section className="studio-selection-panel">
+            <div className="studio-selection-heading">
+              <div>
+                <h2>Choose your outfit</h2>
+                <p>Select an item from the collection.</p>
+              </div>
+            </div>
+
+            <div className="studio-categories">
+              {studioCategories.map((item) => (
                 <button
-                  key={item.size}
-                  className={selectedSize === item.size ? "active" : ""}
-                  onClick={() => setSelectedSize(item.size)}
+                  key={item}
+                  className={galleryCategory === item ? "active" : ""}
+                  onClick={() => setGalleryCategory(item)}
                 >
-                  {item.size}
+                  {item}
                 </button>
               ))}
             </div>
 
-            <p>
-              {shirtSizes.find(
-                (item) => item.size === selectedSize
-              )?.label}
-            </p>
-          </div>
-        )}
+            <div className="studio-product-list">
+              {studioProducts.map((product) => (
+                <button
+                  key={product.id}
+                  className={`studio-product ${
+                    selectedProduct?.id === product.id ? "selected" : ""
+                  }`}
+                  onClick={() => selectProduct(product)}
+                >
+                  <img src={product.image} alt={product.name} />
 
-        {error && <p className="studio-error">{error}</p>}
+                  <span>
+                    <strong>{product.name}</strong>
+                    <small>{product.category}</small>
+                    <b>{formatPrice(product.price)}</b>
+                  </span>
 
-        <button
-          className="dark-button studio-generate"
-          onClick={generateTryOn}
-          disabled={loading}
-        >
-          {loading ? (
-            <>
-              <LoaderCircle size={17} className="spin" />
-              GENERATING YOUR LOOK...
-            </>
-          ) : (
-            <>
-              <Sparkles size={16} />
-              GENERATE MY LOOK
-            </>
-          )}
-        </button>
-
-        {credits !== null && (
-          <p className="credits-note">
-            {credits} credits remaining
-          </p>
-        )}
-      </section>
-
-      <section className="studio-result-panel">
-        <h3>03 / YOUR RESULT</h3>
-
-        <div className="studio-result-box">
-          {tryOnResult ? (
-            <img
-              src={tryOnResult}
-              alt="Your virtual try-on result"
-            />
-          ) : (
-            <div className="result-placeholder">
-              <Sparkles size={40} strokeWidth={1} />
-              <h3>Your look will appear here</h3>
-              <p>
-                Upload your photo, choose an outfit and
-                generate your personalized preview.
-              </p>
+                  {selectedProduct?.id === product.id && (
+                    <Check size={18} />
+                  )}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
+          </section>
 
-        {tryOnResult && (
-          <div className="result-actions">
-            <button
-              className="dark-button"
-              onClick={() =>
-                downloadPersonalLook(
-                  tryOnResult,
-                  selectedProduct?.name || "my-look"
-                )
-              }
-            >
-              <Download size={15} /> SAVE LOOK
-            </button>
+          <section className="studio-result-panel">
+            <h2>Your result</h2>
 
-            <button
-              className="light-button"
-              onClick={generateTryOn}
-              disabled={loading}
-            >
-              <RefreshCw size={15} /> TRY AGAIN
-            </button>
-          </div>
-        )}
-      </section>
-    </div>
-  </main>
-)}
+            <div className="studio-result-box">
+              {loading ? (
+                <div className="result-placeholder">
+                  <LoaderCircle className="spin" size={35} />
+                  <p>Creating your look...</p>
+                </div>
+              ) : tryOnResult ? (
+                <img src={tryOnResult} alt="Virtual try-on result" />
+              ) : (
+                <div className="result-placeholder">
+                  <Sparkles size={35} />
+                  <p>Your try-on result will appear here.</p>
+                </div>
+              )}
+            </div>
 
-{page === "cart" && (
-  <main className="cart-page">
-    <button
-      className="back-button"
-      onClick={() => setPage("home")}
-    >
-      <ArrowLeft size={17} /> CONTINUE SHOPPING
-    </button>
-
-    <div className="section-heading">
-      <div>
-        <span className="eyebrow">YOUR SELECTION</span>
-        <h2>Shopping Bag</h2>
-      </div>
-    </div>
-
-    {cart.length === 0 ? (
-      <div className="empty-cart">
-        <ShoppingBag size={45} strokeWidth={1} />
-        <h3>Your bag is waiting.</h3>
-        <p>Discover something you'll love.</p>
-
-        <button
-          className="dark-button"
-          onClick={() => setPage("home")}
-        >
-          EXPLORE COLLECTION
-        </button>
-      </div>
-    ) : (
-      <div className="cart-content">
-        <div className="cart-items">
-          {cart.map((product, index) => (
-            <div
-              className="cart-item"
-              key={`${product.id}-${index}`}
-            >
-              <img src={product.image} alt={product.name} />
-
-              <div>
-                <h3>{product.name}</h3>
-                <p>₹{product.price.toLocaleString("en-IN")}</p>
+            {tryOnResult && (
+              <div className="result-actions">
+                <a
+                  className="dark-button"
+                  href={tryOnResult}
+                  download="wearo-tryon.jpg"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Download size={16} /> Download
+                </a>
 
                 <button
-                  className="text-button"
-                  onClick={() =>
-                    setCart((old) =>
-                      old.filter(
-                        (_, itemIndex) => itemIndex !== index
-                      )
-                    )
-                  }
+                  className="light-button"
+                  onClick={() => {
+                    setTryOnResult("");
+                    generateTryOn();
+                  }}
                 >
-                  REMOVE
+                  <RefreshCw size={16} /> Try again
                 </button>
               </div>
+            )}
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  function CartPage() {
+    return (
+      <main className="cart-page">
+        <button className="back-button" onClick={goHome}>
+          <ArrowLeft size={18} /> Continue shopping
+        </button>
+
+        <div className="section-heading">
+          <div>
+            <span className="section-kicker">YOUR SELECTION</span>
+            <h1>Shopping Bag</h1>
+          </div>
+          <span className="product-count">{cartCount} items</span>
+        </div>
+
+        {cart.length === 0 ? (
+          <div className="empty-cart">
+            <ShoppingBag size={42} />
+            <h2>Your bag is empty</h2>
+            <p>Discover something you love and add it to your bag.</p>
+            <button className="dark-button" onClick={goHome}>
+              Explore products <ArrowRight size={17} />
+            </button>
+          </div>
+        ) : (
+          <div className="cart-content">
+            <div className="cart-items">
+              {cart.map((item) => (
+                <article className="cart-item" key={item.id}>
+                  <img src={item.image} alt={item.name} />
+
+                  <div className="cart-item-info">
+                    <p>{item.category}</p>
+                    <h3>{item.name}</h3>
+                    <strong>{formatPrice(item.price)}</strong>
+
+                    <div className="quantity-control">
+                      <button
+                        onClick={() => updateCartQuantity(item.id, -1)}
+                      >
+                        −
+                      </button>
+                      <span>{item.quantity}</span>
+                      <button
+                        onClick={() => updateCartQuantity(item.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    className="remove-cart-item"
+                    onClick={() => removeFromCart(item.id)}
+                  >
+                    <X size={18} />
+                  </button>
+                </article>
+              ))}
             </div>
-          ))}
+
+            <aside className="cart-summary">
+              <h2>Order summary</h2>
+
+              <div>
+                <span>Subtotal</span>
+                <strong>{formatPrice(cartTotal)}</strong>
+              </div>
+
+              <div>
+                <span>Delivery</span>
+                <strong>Calculated at checkout</strong>
+              </div>
+
+              <div className="cart-total">
+                <span>Total</span>
+                <strong>{formatPrice(cartTotal)}</strong>
+              </div>
+
+              <button
+                className="dark-button checkout-button"
+                onClick={() =>
+                  alert("Checkout will be connected soon.")
+                }
+              >
+                Continue to checkout <ArrowRight size={17} />
+              </button>
+            </aside>
+          </div>
+        )}
+      </main>
+    );
+  }
+
+  function WishlistPage() {
+    return (
+      <main className="products-section wishlist-page">
+        <button className="back-button" onClick={goHome}>
+          <ArrowLeft size={18} /> Back to home
+        </button>
+
+        <div className="section-heading">
+          <div>
+            <span className="section-kicker">SAVED FOR LATER</span>
+            <h1>Your Wishlist</h1>
+          </div>
+
+          <span className="product-count">
+            {wishlist.length} items
+          </span>
         </div>
 
-        <div className="cart-summary">
-          <h3>ORDER SUMMARY</h3>
+        {wishlist.length > 0 ? (
+          <div className="product-grid">
+            {wishlist.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-message">
+            <Heart size={35} />
+            <h3>Your wishlist is empty</h3>
+            <p>Save the pieces you love and find them here.</p>
+            <button className="dark-button" onClick={goHome}>
+              Explore products
+            </button>
+          </div>
+        )}
+      </main>
+    );
+  }
 
-          <p>
-            Items ({cart.length})
-            <strong>
-              ₹{cart.reduce(
-                (sum, item) => sum + item.price,
-                0
-              ).toLocaleString("en-IN")}
-            </strong>
-          </p>
+  function BottomNavigation() {
+    const navItems = [
+      {
+        label: "Home",
+        icon: <Home size={20} />,
+        action: goHome,
+        active: page === "home",
+      },
+      {
+        label: "Try-On",
+        icon: <Camera size={20} />,
+        action: () => openStudio(),
+        active: page === "studio",
+      },
+      {
+        label: "My World",
+        icon: <Shirt size={20} />,
+        action: openPersonalWorld,
+        active:
+          page === "personal-upload" || page === "personal-store",
+      },
+      {
+        label: "Account",
+        icon: <UserRound size={20} />,
+        action: goToAccount,
+        active: false,
+      },
+    ];
 
-          <p>
-            Delivery <strong>Calculated at checkout</strong>
-          </p>
-
+    return (
+      <nav className="bottom-navigation">
+        {navItems.map((item) => (
           <button
-            className="dark-button"
-            onClick={() =>
-              alert("Checkout will be connected in a future update.")
-            }
+            key={item.label}
+            className={item.active ? "active" : ""}
+            onClick={item.action}
           >
-            PROCEED TO CHECKOUT
+            {item.icon}
+            <span>{item.label}</span>
           </button>
-        </div>
-      </div>
-    )}
-  </main>
-)}
+        ))}
+      </nav>
+    );
+  }
 
-{Footer()}
-</div>
-);
+  return (
+    <div className="app">
+      <Header />
+
+      {page === "home" && <HomePage />}
+      {page === "personal-upload" && <PersonalUploadPage />}
+      {page === "personal-store" && <PersonalStorePage />}
+      {page === "studio" && <StudioPage />}
+      {page === "cart" && <CartPage />}
+      {page === "wishlist" && <WishlistPage />}
+
+      <footer className="main-footer">
+        <button className="brand-logo" onClick={goHome}>
+          WEARO<span>.</span>
+        </button>
+        <p>Find your style. Make it yours.</p>
+        <span>© {new Date().getFullYear()} WEARO</span>
+      </footer>
+
+      <BottomNavigation />
+    </div>
+  );
 }
 
-
 export default App;
-
