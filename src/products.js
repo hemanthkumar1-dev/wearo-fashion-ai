@@ -63,6 +63,13 @@ export const products = [
   makeProduct(117, "Everyday Comfort Joggers", 1499, "Joggers", "Men", "Joggers", "https://images.unsplash.com/photo-1552902865-b72c031ac5ea"),
   makeProduct(118, "Relaxed Summer Shorts", 999, "Shorts", "Men", "Shorts", "https://images.unsplash.com/photo-1591195853828-11db59a44f6b"),
   makeProduct(119, "Classic Festive Kurta", 2499, "Ethnic Wear", "Men", "Kurta", "https://images.unsplash.com/photo-1617137968427-85924c800a22"),
+  makeProduct(321, "Men's Classic Black Pants", 1899, "Trousers", "Men", "Trousers", "https://images.unsplash.com/photo-1473966968600-fa801b869a1a"),
+
+makeProduct(322, "Men's Everyday Trousers", 1799, "Trousers", "Men", "Trousers", "https://images.unsplash.com/photo-1473966968600-fa801b869a1a"),
+
+makeProduct(323, "Men's Relaxed Blue Jeans", 2199, "Jeans", "Men", "Jeans", "https://images.unsplash.com/photo-1542272604-787c3835535d"),
+
+makeProduct(324, "Men's Black Denim Jeans", 2299, "Jeans", "Men", "Jeans", "https://images.unsplash.com/photo-1541099649105-f69ad21f3246"),
 
   // ================= WOMEN COLLECTION =================
 
@@ -76,12 +83,58 @@ export const products = [
   makeProduct(203, "Essential Women's Tee", 999, "T-Shirts", "Women", "T-shirt", "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c"),
   makeProduct(204, "Women's Classic White Shirt", 1799, "Shirts", "Women", "Shirt", "https://images.unsplash.com/photo-1598554747436-c9293d6a588f"),
   makeProduct(215, "Relaxed Blue Women's Shirt", 1699, "Shirts", "Women", "Shirt", "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3"),
+  makeProduct(311, "Classic White Formal Shirt", 1899, "Formal Shirts", "Men", "Formal shirt", "https://images.unsplash.com/photo-1596755094514-f87e34085b2c"),
+
+makeProduct(312, "Premium Office Shirt", 1999, "Formal Shirts", "Men", "Formal shirt", "https://images.unsplash.com/photo-1598033129183-c4f50c736f10"),
+
+makeProduct(313, "Slim Fit Formal Shirt", 1799, "Formal Shirts", "Men", "Formal shirt", "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf"),
+
+makeProduct(314, "Everyday Casual Shirt", 1499, "Casual Shirts", "Men", "Casual shirt", "https://images.unsplash.com/photo-1598033129183-c4f50c736f10"),
+
+makeProduct(315, "Relaxed Linen Shirt", 1699, "Casual Shirts", "Men", "Casual shirt", "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf"),
+
+makeProduct(316, "Weekend Casual Shirt", 1599, "Casual Shirts", "Men", "Casual shirt", "https://images.unsplash.com/photo-1596755094514-f87e34085b2c"),
+
+makeProduct(317, "Classic Polo Shirt", 1399, "Polo Shirts", "Men", "Polo shirt", "https://images.unsplash.com/photo-1625910513520-bed0389ce32f"),
+
+makeProduct(318, "Premium Polo Shirt", 1599, "Polo Shirts", "Men", "Polo shirt", "https://images.unsplash.com/photo-1627225924765-552d49cf47ad"),
+
+makeProduct(319, "Urban Street T-Shirt", 1299, "T-Shirts", "Men", "T-shirt", "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab"),
+
+makeProduct(320, "Relaxed Graphic T-Shirt", 1499, "T-Shirts", "Men", "T-shirt", "https://images.unsplash.com/photo-1503341504253-dff4815485f1"),
+// MEN'S BAGGY PANTS
+
+makeProduct(325, "Men's Baggy Blue Jeans", 2499, "Baggy Pants", "Men", "Baggy pants", "https://images.unsplash.com/photo-1542272604-787c3835535d"),
+
+makeProduct(326, "Men's Baggy Black Jeans", 2599, "Baggy Pants", "Men", "Baggy pants", "https://images.unsplash.com/photo-1541099649105-f69ad21f3246"),
+
+makeProduct(327, "Men's Relaxed Baggy Pants", 1999, "Baggy Pants", "Men", "Baggy pants", "https://images.unsplash.com/photo-1473966968600-fa801b869a1a"),
+
 
   // DRESSES
   makeProduct(205, "Elegant Summer Dress", 2499, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1595777457583-95e059d581b8"),
   makeProduct(206, "Modern Party Dress", 2999, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1566174053879-31528523f8ae"),
   makeProduct(216, "Classic Floral Midi Dress", 2699, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446"),
   makeProduct(217, "Minimal Black Dress", 2899, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956"),
+  makeProduct(301, "Floral Summer Maxi Dress", 2499, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446"),
+
+makeProduct(302, "Elegant Black Evening Dress", 2999, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956"),
+
+makeProduct(303, "Classic Party Wear Dress", 2799, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1566174053879-31528523f8ae"),
+
+makeProduct(304, "Casual Day Out Dress", 1799, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1595777457583-95e059d581b8"),
+
+makeProduct(305, "Floral Midi Dress", 2199, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446"),
+
+makeProduct(306, "Stylish Black Maxi Dress", 3299, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956"),
+
+makeProduct(307, "Elegant Celebration Dress", 3499, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1566174053879-31528523f8ae"),
+
+makeProduct(308, "Everyday Summer Dress", 1999, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1595777457583-95e059d581b8"),
+
+makeProduct(309, "Graceful Floral Dress", 2599, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446"),
+
+makeProduct(310, "Premium Evening Gown", 3999, "Dresses", "Women", "Dress", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956"),
 
   // BOTTOM WEAR
   makeProduct(207, "Women's Straight Fit Jeans", 1999, "Jeans", "Women", "Jeans", "https://images.unsplash.com/photo-1541099649105-f69ad21f3246"),
@@ -113,7 +166,20 @@ export const products = [
   // HOODIES AND JACKETS
   makeProduct(211, "Women's Oversized Hoodie", 2199, "Hoodies", "Women", "Hoodie", "https://images.unsplash.com/photo-1578681994506-b8f463449011"),
   makeProduct(212, "Women's Denim Jacket", 2799, "Jackets", "Women", "Jacket", "https://images.unsplash.com/photo-1544022613-e87ca75a784a"),
+// Add these entries inside your existing products array.
+// Sample INR prices. Images and product names are from DummyJSON.
+// These are 10 distinct demo products, not 30 per category.
 
+makeProduct(10083, "Blue & Black Check Shirt", 1599, "Casual Shirts", "Men", "Casual shirt", "https://cdn.dummyjson.com/product-images/mens-shirts/blue-&-black-check-shirt/1.webp", true),
+makeProduct(10084, "Gigabyte Aorus Men Tshirt", 1599, "T-Shirts", "Men", "T-shirt", "https://cdn.dummyjson.com/product-images/mens-shirts/gigabyte-aorus-men-tshirt/1.webp", true),
+makeProduct(10085, "Man Plaid Shirt", 1599, "Casual Shirts", "Men", "Casual shirt", "https://cdn.dummyjson.com/product-images/mens-shirts/man-plaid-shirt/1.webp", true),
+makeProduct(10086, "Man Short Sleeve Shirt", 1599, "Casual Shirts", "Men", "Casual shirt", "https://cdn.dummyjson.com/product-images/mens-shirts/man-short-sleeve-shirt/1.webp", true),
+makeProduct(10087, "Men Check Shirt", 1599, "Casual Shirts", "Men", "Casual shirt", "https://cdn.dummyjson.com/product-images/mens-shirts/men-check-shirt/1.webp", true),
+makeProduct(10177, "Black Women's Gown", 2799, "Dresses", "Women", "Dress", "https://cdn.dummyjson.com/product-images/womens-dresses/black-women's-gown/1.webp", true),
+makeProduct(10178, "Corset Leather With Skirt", 2799, "Skirts", "Women", "Skirt", "https://cdn.dummyjson.com/product-images/womens-dresses/corset-leather-with-skirt/1.webp", false),
+makeProduct(10179, "Corset With Black Skirt", 2799, "Skirts", "Women", "Skirt", "https://cdn.dummyjson.com/product-images/womens-dresses/corset-with-black-skirt/1.webp", false),
+makeProduct(10180, "Dress Pea", 2799, "Dresses", "Women", "Dress", "https://cdn.dummyjson.com/product-images/womens-dresses/dress-pea/1.webp", true),
+makeProduct(10181, "Marni Red & Black Suit", 2799, "Co-ord Sets", "Women", "Co-ord set", "https://cdn.dummyjson.com/product-images/womens-dresses/marni-red-&-black-suit/1.webp", true),
   // PRIVACY-RESTRICTED PRODUCTS:
   // These can be browsed / added to wishlist or cart,
   // but must never be sent to AI Try-On.

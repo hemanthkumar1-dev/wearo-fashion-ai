@@ -54,6 +54,7 @@ function App() {
   const [category, setCategory] = useState("All");
   const [gender, setGender] = useState("All");
   const [search, setSearch] = useState("");
+  const [showCatalog, setShowCatalog] = useState(false);
 
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
@@ -226,6 +227,7 @@ const filteredProducts = useMemo(() => {
   }
 
   function showProducts(selectedCategory = "All") {
+    setShowCatalog(true);
     setCategory(selectedCategory);
     setPage("home");
 
@@ -540,6 +542,7 @@ const filteredProducts = useMemo(() => {
     recognition.onresult = (event) => {
       const spokenText = event.results[0][0].transcript;
       setSearch(spokenText);
+      setShowCatalog(true);
       setPage("home");
 
       setTimeout(() => {
@@ -739,97 +742,131 @@ const filteredProducts = useMemo(() => {
     function HomePage() {
     return (
       <main className="home-page">
-        <section className="home-search-section">
-          <p className="home-eyebrow">YOUR STYLE. YOUR WAY.</p>
+       {/* HOME HERO SECTION */}
+<section className="wearo-home">
 
-          <h1>
-            Discover your
-            <br />
-            <span>own style.</span>
-          </h1>
+  {/* SEARCH BAR */}
+  <form
+    className="wearo-search"
+    onSubmit={handleSearchSubmit}
+  >
+    <Search size={22} />
 
-          <p className="home-description">
-            Find clothes that feel like you. Explore, discover and try on
-            your favourite looks.
-          </p>
+    <input
+      type="text"
+      placeholder="Find your next look..."
+      value={search}
+      onFocus={() => setShowCatalog(true)}
+      onChange={(event) => setSearch(event.target.value)}
+    />
 
-          <form className="main-search-bar" onSubmit={handleSearchSubmit}>
-            <button
-              type="button"
-              className="search-plus-button"
-              onClick={() => showProducts("All")}
-              aria-label="Explore products"
-            >
-              <Plus size={21} />
-            </button>
+    <button
+      type="button"
+      className="wearo-mic"
+      onClick={startVoiceSearch}
+      aria-label="Voice search"
+    >
+      <Mic size={20} />
+    </button>
 
-            <input
-              type="text"
-              placeholder="Find your style..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+    <button
+      type="submit"
+      className="wearo-search-btn"
+      aria-label="Search"
+    >
+      <ArrowRight size={20} />
+    </button>
+  </form>
 
-            <button
-              type="button"
-              className="voice-search-button"
-              onClick={startVoiceSearch}
-              aria-label="Voice search"
-            >
-              <Mic size={20} />
-            </button>
+  {/* HERO CONTENT */}
+  <div className="wearo-hero">
+    <div className="wearo-hero-content">
+      <h1>
+        Dress Better.
+        <br />
+        <span>Feel Greater.</span>
+      </h1>
 
-            <button
-              type="submit"
-              className="search-submit-button"
-              aria-label="Search"
-            >
-              <Search size={19} />
-            </button>
-          </form>
+      <p>Explore. Try. Express.</p>
 
-          <div className="home-shortcuts">
-            <button
-              onClick={() => {
-                setGender("Men");
-                setCategory("All");
-                setSearch("");
-              }}
-            >
-              Men <ArrowRight size={15} />
-            </button>
+      <button
+        className="wearo-explore-btn"
+        onClick={() => {
+          setGender("All");
+          setSearch("");
+          showProducts("All");
+        }}
+      >
+        Explore Now <ArrowRight size={16} />
+      </button>
+    </div>
+  </div>
 
-            <button
-              onClick={() => {
-                setGender("Women");
-                setCategory("All");
-                setSearch("");
-              }}
-            >
-              Women <ArrowRight size={15} />
-            </button>
+  {/* MEN AND WOMEN COLLECTIONS */}
+  <div className="wearo-collections">
 
-            <button onClick={() => showProducts("All")}>
-              Collections <ArrowRight size={15} />
-            </button>
-          </div>
-        </section>
+    <button
+      className="wearo-collection-card"
+      onClick={() => {
+        setGender("Men");
+        setSearch("");
+        showProducts("All");
+      }}
+    >
+      <img
+        src={products.find((item) => item.id === 105)?.image}
+        alt="Men's collection"
+      />
 
-        <section className="home-tryon-strip">
-          <div>
-            <span className="tryon-small-label">WEARO VIRTUAL STUDIO</span>
-            <h2>See it on you.</h2>
-            <p>Try your favourite outfits before you decide.</p>
-          </div>
+      <span>
+        Men's
+        <br />
+        Collection <ArrowRight size={16} />
+      </span>
+    </button>
 
-          <button
-            className="tryon-strip-button"
-            onClick={() => openStudio()}
-          >
-            Try it now <ArrowRight size={17} />
-          </button>
-        </section>
+    <button
+      className="wearo-collection-card"
+      onClick={() => {
+        setGender("Women");
+        setSearch("");
+        showProducts("All");
+      }}
+    >
+      <img
+        src={products.find((item) => item.id === 205)?.image}
+        alt="Women's collection"
+      />
 
+      <span>
+        Women's
+        <br />
+        Collection <ArrowRight size={16} />
+      </span>
+    </button>
+
+  </div>
+
+  {/* PERSONAL FASHION WORLD */}
+  <div className="wearo-personal-banner">
+
+    <div className="wearo-banner-icon">
+      <Shirt size={30} />
+    </div>
+
+    <div className="wearo-banner-text">
+      <h3>Discover your personal fashion store</h3>
+      <p>Upload your photo and explore your looks.</p>
+    </div>
+
+    <button onClick={openPersonalWorld}>
+      Try Now <ArrowRight size={15} />
+    </button>
+
+  </div>
+
+</section>
+        {showCatalog && (
         <section className="products-section" id="new">
           <div className="section-heading">
             <div>
@@ -896,6 +933,7 @@ const filteredProducts = useMemo(() => {
             </div>
           )}
         </section>
+        )}
       </main>
     );
   }
@@ -1478,7 +1516,7 @@ const filteredProducts = useMemo(() => {
     <div className="app">
       <Header />
 
-      {page === "home" && <HomePage />}
+      {page === "home" && HomePage()}
       {page === "personal-upload" && <PersonalUploadPage />}
       {page === "personal-store" && <PersonalStorePage />}
       {page === "studio" && <StudioPage />}
