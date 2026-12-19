@@ -2300,3 +2300,29 @@ img {
 .wearo-home {
   background-position: center top, center -250px;
 }
+/* Mobile category buttons - horizontal scroll */
+@media (max-width: 700px) {
+  .category-strip {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+
+    width: 100%;
+    max-width: 100%;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .category-strip button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .category-strip::-webkit-scrollbar {
+    display: none;
+  }
+}
